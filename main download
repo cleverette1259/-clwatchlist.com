@@ -128,6 +128,10 @@
     html[data-theme="light"] .modal-list { border-color: rgba(0,0,0,0.12); }
     html[data-theme="light"] .exp-group { border-bottom-color: rgba(0,0,0,0.08); }
     html[data-theme="light"] .exp-head { background: rgba(0,0,0,0.04); }
+
+    /* ---- Drag cards in / out of folders ---- */
+    .card[draggable="true"], .folder-link-item[draggable="true"] { cursor: grab; }
+    .drop-target { outline: 1px dashed hsla(var(--accent-hue), 100%, 50%, 0.9); outline-offset: -2px; background: hsla(var(--accent-hue), 100%, 50%, 0.08); }
   </style>
 </head>
 <body>
@@ -307,6 +311,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const hue = parseFloat(document.documentElement.style.getPropertyValue('--accent-hue')) || 0;
         textColor = hslToHex(hue + 180, 1, theme === 'light' ? 0.35 : 0.5);
         localStorage.setItem(textColorKey(), textColor);
+        savePreset();
         const picker = document.getElementById('text-color-picker');
         if (picker) picker.value = textColor;
         applyAppearance();
@@ -325,17 +330,12 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function setTheme(t) {
+        savePreset();                 // store the mode we're leaving
         theme = t;
         localStorage.setItem('cl_vF_theme', theme);
         document.documentElement.dataset.theme = theme;
-        textColor = localStorage.getItem(textColorKey()) || defaultTextColor();
-        if (colorMatch) {
-            applyColorMatch();
-        } else {
-            const picker = document.getElementById('text-color-picker');
-            if (picker) picker.value = textColor;
-            applyAppearance();
-        }
+        pullPreset(theme);            // load the new mode's saved settings
+        applyAllSettings();
         syncThemeSwitch();
         showThemeBG();
     }
@@ -346,6 +346,52 @@ document.addEventListener('DOMContentLoaded', () => {
     const MID_PANEL_ALPHA = (MIN_PANEL_ALPHA + MAX_PANEL_ALPHA) / 2;
     let selectedPanels = new Set(load('cl_vF_panelSelection', ['right']));
     let panelAlpha = localStorage.getItem('cl_vF_panelAlpha') !== null ? parseFloat(localStorage.getItem('cl_vF_panelAlpha')) : MID_PANEL_ALPHA;
+
+    // ---- Day / Night presets: each mode remembers its own accent color, text color, Color Match,
+    //      font, text size and panel transparency (backgrounds are stored per mode separately) ----
+    let accentHue = Number(localStorage.getItem('cl_vF_hue') ?? localStorage.getItem('vault_hue') ?? 0) || 0;
+    const PRESET_KEY = 'cl_vF_presets';
+    let presets = load(PRESET_KEY, {});
+    if (!presets || typeof presets !== 'object') presets = {};
+
+    function snapshot() {
+        return { hue: accentHue, textColor, colorMatch, font: appFont, textScale, panelAlpha, panels: [...selectedPanels] };
+    }
+    function savePreset() {
+        presets[theme] = snapshot();
+        localStorage.setItem(PRESET_KEY, JSON.stringify(presets));
+    }
+    function pullPreset(t) {
+        const p = presets[t] || {};
+        accentHue = Number(p.hue) || 0;
+        textColor = p.textColor || (t === 'light' ? '#111111' : '#ffffff');
+        colorMatch = !!p.colorMatch;
+        appFont = p.font || FONT_PRESETS[0];
+        textScale = parseFloat(p.textScale) || 1;
+        panelAlpha = (typeof p.panelAlpha === 'number') ? p.panelAlpha : MID_PANEL_ALPHA;
+        selectedPanels = new Set(Array.isArray(p.panels) ? p.panels : ['right']);
+    }
+    // Push the active preset's values into every control and the page
+    function applyAllSettings() {
+        document.documentElement.style.setProperty('--accent-hue', accentHue);
+        const hs = document.getElementById('hue-slider'); if (hs) hs.value = accentHue;
+        const cc = document.getElementById('custom-accent-color'); if (cc) cc.value = hslToHex(accentHue, 1, 0.5);
+        const picker = document.getElementById('text-color-picker'); if (picker) picker.value = textColor;
+        const sz = document.getElementById('text-size-slider'); if (sz) sz.value = Math.round(textScale * 100);
+        syncFontSelect();
+        syncColorMatchBtn();
+        if (colorMatch) applyColorMatch();   // recompute from the hue (lightness differs between modes)
+        applyAppearance();
+        applyPanelAlpha();
+    }
+    // First run: copy the current settings into both presets
+    if (!presets.dark || !presets.light) {
+        const base = snapshot();
+        if (!presets.dark) presets.dark = { ...base, textColor: localStorage.getItem('cl_vF_textColor') || '#ffffff' };
+        if (!presets.light) presets.light = { ...base, textColor: localStorage.getItem('cl_vF_textColorLight') || '#111111' };
+        localStorage.setItem(PRESET_KEY, JSON.stringify(presets));
+    }
+    pullPreset(theme);
 
     // ---- IndexedDB (app still starts if it is unavailable) ----
     try {
@@ -359,7 +405,7 @@ document.addEventListener('DOMContentLoaded', () => {
     } catch { init(); }
 
     function init() {
-        updateHue(localStorage.getItem('cl_vF_hue') ?? localStorage.getItem('vault_hue') ?? 0);
+        updateHue(accentHue);
         if (db) {
             const tx = db.transaction("media", "readonly");
             tx.objectStore("media").get("currentBG").onsuccess = (e) => { bgCache.night = e.target.result || null; };
@@ -598,6 +644,7 @@ document.addEventListener('DOMContentLoaded', () => {
         localStorage.setItem('cl_vF_font', appFont);
         applyAppearance();
         syncFontSelect();
+        savePreset();
     };
 
     function syncFontSelect() {
@@ -630,6 +677,7 @@ document.addEventListener('DOMContentLoaded', () => {
             syncColorMatchBtn();
             textColor = e.target.value;
             localStorage.setItem(textColorKey(), textColor);
+            savePreset();
             applyAppearance();
         };
         document.getElementById('color-match-btn').onclick = () => {
@@ -637,8 +685,9 @@ document.addEventListener('DOMContentLoaded', () => {
             localStorage.setItem('cl_vF_colorMatch', colorMatch ? 'true' : 'false');
             syncColorMatchBtn();
             if (colorMatch) applyColorMatch();
+            savePreset();
         };
-        sizeSlider.oninput = (e) => { textScale = e.target.value / 100; localStorage.setItem('cl_vF_textScale', textScale); applyAppearance(); };
+        sizeSlider.oninput = (e) => { textScale = e.target.value / 100; localStorage.setItem('cl_vF_textScale', textScale); applyAppearance(); savePreset(); };
         const themeSwitch = document.getElementById('theme-switch');
         themeSwitch.onclick = () => setTheme(theme === 'light' ? 'dark' : 'light');
         themeSwitch.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); themeSwitch.click(); } };
@@ -662,8 +711,9 @@ document.addEventListener('DOMContentLoaded', () => {
         if (selectedPanels.has(panel)) selectedPanels.delete(panel); else selectedPanels.add(panel);
         localStorage.setItem('cl_vF_panelSelection', JSON.stringify([...selectedPanels]));
         applyPanelAlpha();
+        savePreset();
     };
-    window.setPanelAlpha = (val) => { panelAlpha = val; localStorage.setItem('cl_vF_panelAlpha', panelAlpha); applyPanelAlpha(); };
+    window.setPanelAlpha = (val) => { panelAlpha = val; localStorage.setItem('cl_vF_panelAlpha', panelAlpha); applyPanelAlpha(); savePreset(); };
     window.setPanelSliderPercent = (pct) => window.setPanelAlpha(MIN_PANEL_ALPHA + (pct / 100) * (MAX_PANEL_ALPHA - MIN_PANEL_ALPHA));
     function initPanelControls() {
         document.getElementById('panel-alpha-slider').oninput = (e) =>
@@ -673,10 +723,12 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // ============ HUE ============
     function updateHue(h) {
-        document.documentElement.style.setProperty('--accent-hue', h);
-        localStorage.setItem('cl_vF_hue', h);
-        document.getElementById('hue-slider').value = h;
+        accentHue = Number(h) || 0;
+        document.documentElement.style.setProperty('--accent-hue', accentHue);
+        localStorage.setItem('cl_vF_hue', accentHue);
+        document.getElementById('hue-slider').value = accentHue;
         if (colorMatch) applyColorMatch();
+        savePreset();
     }
     document.getElementById('hue-slider').oninput = (e) => updateHue(e.target.value);
 
@@ -718,6 +770,9 @@ document.addEventListener('DOMContentLoaded', () => {
         library.filter(i => !i.folder).forEach(item => {
             const card = document.createElement('div');
             card.className = 'card';
+            card.draggable = true;
+            card.dataset.dragCard = String(item.id);
+            card.dataset.dragFolder = '';
             const fSub = folders.map(f => `<div class="menu-item" data-act="move" data-id="${esc(item.id)}" data-folder="${esc(f.id)}">${esc(f.name)}</div>`).join('');
             card.innerHTML = `
                 <div style="display:flex; justify-content:space-between; align-items:start;">
@@ -726,11 +781,13 @@ document.addEventListener('DOMContentLoaded', () => {
                 </div>
                 <div id="m-${esc(item.id)}" class="context-menu" style="top:25px; right:5px;">
                     <div class="menu-item" data-act="rename" data-id="${esc(item.id)}">Rename</div>
+                    <div class="menu-item" data-act="setpic" data-id="${esc(item.id)}">Set Picture</div>
+                    ${item.customThumb ? `<div class="menu-item" data-act="clearpic" data-id="${esc(item.id)}">Remove Picture</div>` : ''}
                     <div class="menu-item">Move To <span>▶</span><div class="submenu-inner">${fSub || '<div class="menu-item">No Folders</div>'}</div></div>
                     <div class="menu-item" style="color:red;" data-act="del" data-id="${esc(item.id)}">Delete</div>
                 </div>
                 <div style="aspect-ratio:16/9; background:#111; margin-bottom:12px; overflow:hidden;">
-                    <img data-ph="1" src="${esc(safeThumb(item.thumb) || PH)}" style="width:100%; height:100%; object-fit:cover;">
+                    <img data-ph="1" draggable="false" src="${esc(safeCustom(item.customThumb) || safeThumb(item.thumb) || PH)}" style="width:100%; height:100%; object-fit:cover;">
                 </div>
                 <button class="mist-btn" style="width:100%;" data-act="open" data-id="${esc(item.id)}">LAUNCH</button>
             `;
@@ -742,6 +799,7 @@ document.addEventListener('DOMContentLoaded', () => {
         folders.forEach(f => {
             const isOpen = openFolders.includes(f.id);
             const container = document.createElement('div');
+            container.dataset.dropFolder = f.id;
             container.innerHTML = `
                 <div class="folder-header">
                     <div class="folder-name-group" data-act="toggleFolder" data-folder="${esc(f.id)}">
@@ -762,12 +820,12 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function renderFolderLinks(fId) {
         const links = library.filter(i => i.folder === fId);
-        if (!links.length) return '<div style="font-size:calc(8px * var(--text-scale)); opacity:0.2; text-align:center;">Empty</div>';
+        if (!links.length) return '<div style="font-size:calc(8px * var(--text-scale)); opacity:0.2; text-align:center;">Empty — drop cards here</div>';
         const latest = links.reduce((p, c) => ((p.movedAt || 0) > (c.movedAt || 0)) ? p : c, links[0]);
         return links.map(l => {
             const fresh = l.movedAt && (Date.now() - l.movedAt < 18000000) && l.id === latest.id;
             return `
-                <div class="folder-link-item">
+                <div class="folder-link-item" draggable="true" data-drag-card="${esc(l.id)}" data-drag-folder="${esc(fId)}">
                     <div style="display:flex; justify-content:space-between; align-items:center;">
                         <span style="font-size:calc(9px * var(--text-scale)); font-weight:bold; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:140px; cursor:pointer;" data-act="open" data-id="${esc(l.id)}">${esc(l.label)}${fresh ? '<span class="new-badge">NEW</span>' : ''}</span>
                         <div class="card-dots" style="position:relative;" data-act="menu" data-menu="f-m-${esc(l.id)}">⋮</div>
@@ -800,11 +858,59 @@ document.addEventListener('DOMContentLoaded', () => {
             if (url) window.open(url, '_blank', 'noopener,noreferrer');
         }
         else if (act === 'rename') renameItem(id);
+        else if (act === 'setpic') pickCardPicture(id);
+        else if (act === 'clearpic') clearCardPicture(id);
         else if (act === 'del') { library = library.filter(i => String(i.id) !== String(id)); sync(); }
         else if (act === 'move') moveItem(id, folder);
         else if (act === 'toggleFolder') toggleFolder(folder);
         else if (act === 'renameFolder') renameFolder(folder);
         else if (act === 'deleteFolder') deleteFolder(folder);
+    });
+
+    // ============ DRAG & DROP: move cards into / out of folders ============
+    const CARD_MIME = 'application/x-clvault-card';
+    let dragFrom = null;   // folder id the dragged card comes from ('' = main grid)
+    const isCardDrag = (e) => !!e.dataTransfer && [...e.dataTransfer.types].includes(CARD_MIME);
+    // A valid target is a folder block, or the main area (takes the card out of its folder)
+    const dropTargetOf = (e) => {
+        const t = e.target.closest && e.target.closest('[data-drop-folder], #main-content');
+        if (!t) return null;
+        const fid = t.id === 'main-content' ? '' : t.dataset.dropFolder;
+        return fid === dragFrom ? null : { el: t, fid };   // no-op drops are not targets
+    };
+    function clearDropUI() { document.querySelectorAll('.drop-target').forEach(n => n.classList.remove('drop-target')); }
+
+    document.addEventListener('dragstart', (e) => {
+        const el = e.target.closest && e.target.closest('[data-drag-card]');
+        if (!el) return;
+        dragFrom = el.dataset.dragFolder || '';
+        e.dataTransfer.setData(CARD_MIME, el.dataset.dragCard);
+        e.dataTransfer.effectAllowed = 'move';
+    });
+    document.addEventListener('dragover', (e) => {
+        if (!isCardDrag(e)) return;
+        const t = dropTargetOf(e);
+        if (!t) { clearDropUI(); return; }
+        e.preventDefault();
+        e.dataTransfer.dropEffect = 'move';
+        if (!t.el.classList.contains('drop-target')) { clearDropUI(); t.el.classList.add('drop-target'); }
+    });
+    document.addEventListener('dragleave', (e) => { if (!e.relatedTarget) clearDropUI(); });
+    document.addEventListener('dragend', () => { dragFrom = null; clearDropUI(); });
+    document.addEventListener('drop', (e) => {
+        if (!isCardDrag(e)) return;
+        const t = dropTargetOf(e);
+        clearDropUI();
+        if (!t) { dragFrom = null; return; }
+        e.preventDefault();
+        const id = e.dataTransfer.getData(CARD_MIME);
+        dragFrom = null;
+        if (!byId(id)) return;
+        if (t.fid && !openFolders.includes(t.fid)) {   // open the folder so the card is visible
+            openFolders.push(t.fid);
+            localStorage.setItem('cl_vF_openFolders', JSON.stringify(openFolders));
+        }
+        moveItem(id, t.fid);
     });
 
     // Broken thumbnails fall back to the placeholder once (no infinite onerror loop)
@@ -833,6 +939,61 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!f) return;
         const n = cleanName(prompt("New Name:", f.name));
         if (n && n !== f.name) { f.name = n; sync(); }
+    }
+
+    // ---- Custom card pictures (resized to a small JPEG and stored with the card, so export/import carries them) ----
+    const CUSTOM_PREFIX = 'data:image/jpeg;base64,';
+    function safeCustom(t) { return (typeof t === 'string' && t.startsWith(CUSTOM_PREFIX)) ? t : ''; }
+
+    function fileToThumb(file) {
+        return new Promise((resolve, reject) => {
+            const url = URL.createObjectURL(file);
+            const img = new Image();
+            img.onload = () => {
+                const W = 480, H = 270;   // matches the card's 16:9 thumbnail
+                const c = document.createElement('canvas');
+                c.width = W; c.height = H;
+                const ctx = c.getContext('2d');
+                const s = Math.max(W / img.width, H / img.height);   // fill the frame, centre-crop
+                const w = img.width * s, h = img.height * s;
+                ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
+                ctx.drawImage(img, (W - w) / 2, (H - h) / 2, w, h);
+                URL.revokeObjectURL(url);
+                resolve(c.toDataURL('image/jpeg', 0.82));
+            };
+            img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('bad image')); };
+            img.src = url;
+        });
+    }
+
+    function pickCardPicture(id) {
+        const item = byId(id);
+        if (!item) return;
+        const inp = document.createElement('input');
+        inp.type = 'file'; inp.accept = 'image/*';
+        inp.onchange = async (e) => {
+            const file = e.target.files[0]; if (!file) return;
+            let dataUrl;
+            try { dataUrl = await fileToThumb(file); } catch { alert("Couldn't read that image."); return; }
+            const prev = item.customThumb;
+            item.customThumb = dataUrl;
+            try {
+                localStorage.setItem('cl_vF_links', JSON.stringify(library));
+            } catch {
+                item.customThumb = prev;
+                alert("Not enough browser storage for this picture. Try removing other custom pictures first.");
+                return;
+            }
+            sync();
+        };
+        inp.click();
+    }
+
+    function clearCardPicture(id) {
+        const item = byId(id);
+        if (!item) return;
+        delete item.customThumb;
+        sync();
     }
 
     function renameItem(id) {
@@ -997,7 +1158,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 const fid = it.folder
                     ? (folderMap[it.folder] || (allFolders.find(x => x.name === it.folder) || {}).id || '')
                     : '';
-                newCards.push({ id: ++nextId, label: cleanName(it.label) || url, url, thumb: safeThumb(it.thumb || ''), folder: fid, movedAt: Number(it.movedAt) || 0 });
+                newCards.push({ id: ++nextId, label: cleanName(it.label) || url, url, thumb: safeThumb(it.thumb || ''), customThumb: (safeCustom(it.customThumb).length < 600000 ? safeCustom(it.customThumb) : ''), folder: fid, movedAt: Number(it.movedAt) || 0 });
             });
 
             if (!newCards.length && !newFolders.length) { alert("Nothing new to import" + (skipped ? ` (${skipped} already in your vault or invalid).` : '.')); return; }
