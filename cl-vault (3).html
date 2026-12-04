@@ -1,4 +1,3 @@
-<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
@@ -17,6 +16,7 @@
     .mist-btn { background: hsla(var(--accent-hue), 100%, 50%, 0.1); color: var(--text-color); border: 1px solid hsla(var(--accent-hue), 100%, 50%, 0.3); cursor: pointer; font-size: calc(10px * var(--text-scale)); padding: 10px; text-transform: uppercase; transition: 0.2s; }
     .mist-btn:hover { background: hsla(var(--accent-hue), 100%, 50%, 0.2); border-color: hsla(var(--accent-hue), 100%, 50%, 1); }
     .mist-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .mist-btn.active { background: hsla(var(--accent-hue), 100%, 50%, 0.35); border-color: hsla(var(--accent-hue), 100%, 50%, 1); }
     .new-badge { font-size: calc(7px * var(--text-scale)); background: hsla(var(--accent-hue), 100%, 50%, 1); color: #000; padding: 1px 4px; border-radius: 2px; font-weight: 900; margin-left: 8px; box-shadow: 0 0 8px hsla(var(--accent-hue), 100%, 50%, 0.5); }
     #sidebar-left { width: 60px; background: rgba(0,0,0,var(--left-alpha)); backdrop-filter: blur(calc(20px * var(--left-alpha))); border-right: 1px solid rgba(255,255,255,0.1); display: flex; flex-direction: column; align-items: center; padding: 20px 0; gap: 20px; z-index: 500; transition: background 0.3s, border-color 0.3s, backdrop-filter 0.3s; }
     #sidebar-left.bar-transparent { background: transparent; border-right-color: transparent; backdrop-filter: none; }
@@ -53,9 +53,9 @@
     #text-size-slider, #panel-alpha-slider { accent-color: hsl(var(--accent-hue), 100%, 50%); }
     #hue-slider { --thumb-fill: linear-gradient(90deg, hsl(var(--accent-hue), 100%, 50%) 50%, hsl(calc(var(--accent-hue) + 180), 100%, 50%) 50%); }
     #hue-slider::-webkit-slider-runnable-track { height: 4px; background: #333; border-radius: 2px; }
-    #hue-slider::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 18px; height: 18px; margin-top: -7px; border-radius: 50%; background: var(--thumb-fill); border: 2px solid #fff; box-shadow: 0 0 6px rgba(0,0,0,0.6); }
+    #hue-slider::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 18px; height: 18px; margin-top: -7px; border-radius: 50%; background: var(--thumb-fill); border: 2px solid #000; box-shadow: 0 0 6px rgba(0,0,0,0.6); }
     #hue-slider::-moz-range-track { height: 4px; background: #333; border-radius: 2px; }
-    #hue-slider::-moz-range-thumb { width: 14px; height: 14px; border-radius: 50%; background: var(--thumb-fill); border: 2px solid #fff; box-shadow: 0 0 6px rgba(0,0,0,0.6); }
+    #hue-slider::-moz-range-thumb { width: 14px; height: 14px; border-radius: 50%; background: var(--thumb-fill); border: 2px solid #000; box-shadow: 0 0 6px rgba(0,0,0,0.6); }
     .folder-header { padding: 12px 0; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid rgba(255,255,255,0.05); }
     .folder-name-group { cursor: pointer; display: flex; align-items: center; gap: 10px; flex: 1; overflow: hidden; }
     .folder-content { display: none; padding: 10px 0; border-left: 1px solid rgba(255,255,255,0.05); margin-left: 4px; }
@@ -69,6 +69,65 @@
     .bg-wrapper-fullpage { position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; z-index: 0; overflow: hidden; pointer-events: none; }
     video.bg-video, .bg-img-div { width: 100%; height: 100%; object-fit: cover; position: absolute; top:0; left:0; display: none; opacity: 0; transition: opacity 1s; }
     .bg-visible { opacity: 1 !important; display: block !important; }
+
+    /* ---- Light / Dark switch ---- */
+    #theme-switch { margin-top: auto; flex-shrink: 0; width: 40px; height: 22px; border-radius: 11px; position: relative; cursor: pointer; background: hsla(var(--accent-hue), 100%, 50%, 0.15); border: 1px solid hsla(var(--accent-hue), 100%, 50%, 0.4); transition: 0.2s; outline: none; }
+    #theme-switch:hover, #theme-switch:focus-visible { border-color: hsla(var(--accent-hue), 100%, 50%, 1); }
+    #theme-knob { position: absolute; top: 1px; left: 1px; width: 18px; height: 18px; border-radius: 50%; background: hsla(var(--accent-hue), 100%, 50%, 1); color: #000; font-size: 11px; line-height: 1; display: flex; align-items: center; justify-content: center; transition: left 0.2s; }
+    html[data-theme="light"] #theme-knob { left: 19px; }
+
+    /* ---- Light theme overrides ---- */
+    html[data-theme="light"] body { background: #f2f2f2; }
+    html[data-theme="light"] ::-webkit-scrollbar-track { background: #f2f2f2; }
+    html[data-theme="light"] ::-webkit-scrollbar-thumb { background: #bbb; }
+    html[data-theme="light"] #sidebar-left { background: rgba(255,255,255,var(--left-alpha)); border-right-color: rgba(0,0,0,0.15); }
+    html[data-theme="light"] #sidebar-left.bar-transparent { background: transparent; border-right-color: transparent; }
+    html[data-theme="light"] #sidebar-left.drop-hover { background: rgba(0,0,0,0.05); }
+    html[data-theme="light"] #sidebar-right { background: rgba(255,255,255,var(--right-alpha)); border-left-color: rgba(0,0,0,0.15); }
+    html[data-theme="light"] #url-input { background: rgba(0,0,0,0.05); border-color: rgba(0,0,0,0.2); }
+    html[data-theme="light"] .card { background: rgba(0,0,0,0.04); border-color: rgba(0,0,0,0.12); }
+    html[data-theme="light"] .context-menu,
+    html[data-theme="light"] .submenu-inner { background: #fff; border-color: #ccc; box-shadow: 0 10px 30px rgba(0,0,0,0.2); }
+    html[data-theme="light"] .menu-item { border-bottom-color: #e2e2e2; }
+    html[data-theme="light"] .menu-item:hover { color: #000; }
+    html[data-theme="light"] #hue-slider::-webkit-slider-runnable-track { background: #ccc; }
+    html[data-theme="light"] #hue-slider::-moz-range-track { background: #ccc; }
+    html[data-theme="light"] #hue-slider { background: #ccc !important; }
+    html[data-theme="light"] .panel-dot { border-color: rgba(0,0,0,0.35); }
+    html[data-theme="light"] .panel-dot:hover { border-color: rgba(0,0,0,0.6); }
+    html[data-theme="light"] .folder-header { border-bottom-color: rgba(0,0,0,0.1); }
+    html[data-theme="light"] .folder-content { border-left-color: rgba(0,0,0,0.1); }
+    html[data-theme="light"] .folder-link-item { border-bottom-color: rgba(0,0,0,0.08); }
+    html[data-theme="light"] #menu-tools-dropzone:not(:empty) { border-bottom-color: #ddd; }
+    html[data-theme="light"] #lock-screen { background: #eee; }
+    html[data-theme="light"] #password,
+    html[data-theme="light"] #password-confirm { background: #fff; color: #111; border-color: rgba(0,0,0,0.25); }
+    html[data-theme="light"] input[type="color"],
+    html[data-theme="light"] #font-select { background: #fff !important; border-color: rgba(0,0,0,0.25) !important; }
+    html[data-theme="light"] div[style*="border-top"] { border-top-color: rgba(0,0,0,0.15) !important; }
+    html[data-theme="light"] #video-grid div[style*="aspect-ratio"] { background: #ddd !important; }
+
+    /* ---- Export picker dialog ---- */
+    .modal-overlay { position: fixed; inset: 0; z-index: 8000; background: rgba(0,0,0,0.6); backdrop-filter: blur(4px); display: flex; align-items: center; justify-content: center; padding: 20px; }
+    .modal-box { width: 420px; max-width: 100%; max-height: 85vh; background: #111; border: 1px solid #333; border-radius: 14px; padding: 18px; display: flex; flex-direction: column; gap: 12px; box-shadow: 0 10px 30px rgba(0,0,0,0.8); }
+    .modal-title { font-size: calc(9px * var(--text-scale)); letter-spacing: 3px; opacity: 0.5; }
+    .modal-row { display: flex; gap: 6px; }
+    .modal-count { font-size: calc(9px * var(--text-scale)); opacity: 0.6; }
+    .modal-list { overflow-y: auto; flex: 1; min-height: 80px; border: 1px solid rgba(255,255,255,0.08); }
+    .exp-group { border-bottom: 1px solid rgba(255,255,255,0.06); }
+    .exp-group:last-child { border-bottom: none; }
+    .exp-row { display: flex; align-items: center; gap: 10px; padding: 8px 10px; font-size: calc(10px * var(--text-scale)); cursor: pointer; }
+    .exp-row:not(.exp-head) { padding-left: 28px; }
+    .exp-row span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .exp-row:hover { background: hsla(var(--accent-hue), 100%, 50%, 0.1); }
+    .exp-row input { accent-color: hsl(var(--accent-hue), 100%, 50%); cursor: pointer; }
+    .exp-head { font-weight: 700; text-transform: uppercase; background: rgba(255,255,255,0.03); }
+    .exp-head em { font-style: normal; font-weight: 400; opacity: 0.4; }
+    html[data-theme="light"] .modal-overlay { background: rgba(0,0,0,0.35); }
+    html[data-theme="light"] .modal-box { background: #fff; border-color: #ccc; box-shadow: 0 10px 30px rgba(0,0,0,0.2); }
+    html[data-theme="light"] .modal-list { border-color: rgba(0,0,0,0.12); }
+    html[data-theme="light"] .exp-group { border-bottom-color: rgba(0,0,0,0.08); }
+    html[data-theme="light"] .exp-head { background: rgba(0,0,0,0.04); }
   </style>
 </head>
 <body>
@@ -118,7 +177,10 @@
       </div>
       <div style="display:flex; flex-direction:column; gap:5px;">
         <label style="font-size:calc(8px * var(--text-scale)); opacity:0.4; letter-spacing:1px;">TEXT COLOR</label>
-        <input type="color" id="text-color-picker" value="#ffffff" style="width:100%; height:28px; background:#000; border:1px solid rgba(255,255,255,0.15); padding:2px; cursor:pointer;">
+        <div style="display:flex; gap:6px; align-items:center;">
+          <input type="color" id="text-color-picker" value="#ffffff" style="flex:1; min-width:0; height:28px; background:#000; border:1px solid rgba(255,255,255,0.15); padding:2px; cursor:pointer;">
+          <button class="mist-btn" id="color-match-btn" title="Color match: use the opposite of the accent color" style="width:34px; height:28px; padding:0; font-size:calc(8px * var(--text-scale));">CM</button>
+        </div>
       </div>
       <div style="display:flex; flex-direction:column; gap:5px;">
         <label style="font-size:calc(8px * var(--text-scale)); opacity:0.4; letter-spacing:1px;">TEXT SIZE</label>
@@ -141,6 +203,7 @@
   </div>
   <button class="mist-btn" id="btn-bg-main" draggable="true" ondragstart="handleToolDragStart(event, 'btn-bg-main')" onclick="triggerBG('main')" style="width:40px; font-size:calc(8px * var(--text-scale)); cursor:grab;">BG</button>
   <button class="mist-btn" id="btn-bg-lock" draggable="true" ondragstart="handleToolDragStart(event, 'btn-bg-lock')" onclick="triggerBG('lock')" style="width:40px; font-size:calc(8px * var(--text-scale)); cursor:grab;">BG<span style="font-size:0.6em;">f</span></button>
+  <div id="theme-switch" role="switch" aria-checked="false" aria-label="Light / dark mode" title="Toggle light / dark mode" tabindex="0"><span id="theme-knob">☾</span></div>
 </div>
 
 <div id="main-content"><div id="video-grid"></div></div>
@@ -157,6 +220,13 @@
       <button class="mist-btn" onclick="createNewFolder()" style="padding:4px 6px; font-size: calc(8px * var(--text-scale));">+ NEW</button>
     </div>
     <div id="folder-tab-list"></div>
+  </div>
+  <div style="border-top:1px solid rgba(255,255,255,0.1); padding-top:20px; display:flex; flex-direction:column; gap:8px;">
+    <h3 style="font-size: calc(8px * var(--text-scale)); opacity: 0.3; letter-spacing: 2px;">TRANSFER</h3>
+    <div style="display:flex; gap:6px;">
+      <button class="mist-btn" id="exportBtn" style="flex:1;" title="Download all cards and folders as a file">Export</button>
+      <button class="mist-btn" id="importBtn" style="flex:1;" title="Add cards and folders from an exported file">Import</button>
+    </div>
   </div>
 </div>
 
@@ -203,8 +273,64 @@ document.addEventListener('DOMContentLoaded', () => {
     // ---- Appearance state ----
     const FONT_PRESETS = ["'Segoe UI', sans-serif", "Georgia, serif", "'Courier New', monospace", "Verdana, sans-serif", "'Times New Roman', serif"];
     let appFont = localStorage.getItem('cl_vF_font') || FONT_PRESETS[0];
-    let textColor = localStorage.getItem('cl_vF_textColor') || '#ffffff';
+    // ---- Light / Dark theme (each theme remembers its own text color) ----
+    let theme = localStorage.getItem('cl_vF_theme') === 'light' ? 'light' : 'dark';
+    document.documentElement.dataset.theme = theme;
+    const textColorKey = () => theme === 'light' ? 'cl_vF_textColorLight' : 'cl_vF_textColor';
+    const defaultTextColor = () => theme === 'light' ? '#111111' : '#ffffff';
+    let textColor = localStorage.getItem(textColorKey()) || defaultTextColor();
     let textScale = parseFloat(localStorage.getItem('cl_vF_textScale')) || 1;
+
+    // ---- Color Match (CM): text color follows the opposite of the accent color ----
+    let colorMatch = localStorage.getItem('cl_vF_colorMatch') === 'true';
+
+    function hslToHex(h, s, l) {
+        h = ((h % 360) + 360) % 360;
+        const f = n => {
+            const k = (n + h / 30) % 12;
+            const a = s * Math.min(l, 1 - l);
+            const c = l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1));
+            return Math.round(255 * c).toString(16).padStart(2, '0');
+        };
+        return '#' + f(0) + f(8) + f(4);
+    }
+
+    function applyColorMatch() {
+        const hue = parseFloat(document.documentElement.style.getPropertyValue('--accent-hue')) || 0;
+        textColor = hslToHex(hue + 180, 1, theme === 'light' ? 0.35 : 0.5);
+        localStorage.setItem(textColorKey(), textColor);
+        const picker = document.getElementById('text-color-picker');
+        if (picker) picker.value = textColor;
+        applyAppearance();
+    }
+
+    function syncColorMatchBtn() {
+        const b = document.getElementById('color-match-btn');
+        if (b) b.classList.toggle('active', colorMatch);
+    }
+
+    function syncThemeSwitch() {
+        const sw = document.getElementById('theme-switch');
+        if (!sw) return;
+        sw.setAttribute('aria-checked', theme === 'light' ? 'true' : 'false');
+        document.getElementById('theme-knob').textContent = theme === 'light' ? '☀' : '☾';
+    }
+
+    function setTheme(t) {
+        theme = t;
+        localStorage.setItem('cl_vF_theme', theme);
+        document.documentElement.dataset.theme = theme;
+        textColor = localStorage.getItem(textColorKey()) || defaultTextColor();
+        if (colorMatch) {
+            applyColorMatch();
+        } else {
+            const picker = document.getElementById('text-color-picker');
+            if (picker) picker.value = textColor;
+            applyAppearance();
+        }
+        syncThemeSwitch();
+    }
+
     const PANEL_DEFAULTS = { left: 0.6, right: 0.85 };
     const MIN_PANEL_ALPHA = 0.9;
     const MAX_PANEL_ALPHA = 0;
@@ -461,8 +587,27 @@ document.addEventListener('DOMContentLoaded', () => {
         colorPicker.value = textColor;
         sizeSlider.value = Math.round(textScale * 100);
         fontSelect.onchange = (e) => { if (e.target.value !== '__current-custom__') window.changeFont(e.target.value); };
-        colorPicker.oninput = (e) => { textColor = e.target.value; localStorage.setItem('cl_vF_textColor', textColor); applyAppearance(); };
+        colorPicker.oninput = (e) => {
+            colorMatch = false;
+            localStorage.setItem('cl_vF_colorMatch', 'false');
+            syncColorMatchBtn();
+            textColor = e.target.value;
+            localStorage.setItem(textColorKey(), textColor);
+            applyAppearance();
+        };
+        document.getElementById('color-match-btn').onclick = () => {
+            colorMatch = !colorMatch;
+            localStorage.setItem('cl_vF_colorMatch', colorMatch ? 'true' : 'false');
+            syncColorMatchBtn();
+            if (colorMatch) applyColorMatch();
+        };
         sizeSlider.oninput = (e) => { textScale = e.target.value / 100; localStorage.setItem('cl_vF_textScale', textScale); applyAppearance(); };
+        const themeSwitch = document.getElementById('theme-switch');
+        themeSwitch.onclick = () => setTheme(theme === 'light' ? 'dark' : 'light');
+        themeSwitch.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); themeSwitch.click(); } };
+        syncThemeSwitch();
+        syncColorMatchBtn();
+        if (colorMatch) applyColorMatch();
         applyAppearance();
     }
 
@@ -494,6 +639,7 @@ document.addEventListener('DOMContentLoaded', () => {
         document.documentElement.style.setProperty('--accent-hue', h);
         localStorage.setItem('cl_vF_hue', h);
         document.getElementById('hue-slider').value = h;
+        if (colorMatch) applyColorMatch();
     }
     document.getElementById('hue-slider').oninput = (e) => updateHue(e.target.value);
 
@@ -679,6 +825,155 @@ document.addEventListener('DOMContentLoaded', () => {
         localStorage.setItem('cl_vF_folders', JSON.stringify(folders));
         render();
     }
+
+    // ============ TRANSFER (export / import a file) ============
+    function closeExportPicker() {
+        const o = document.getElementById('export-overlay');
+        if (o) o.remove();
+    }
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeExportPicker(); });
+
+    // Clicking Export opens a dialog to choose exactly which folders / cards to include
+    function exportVault() {
+        if (!library.length && !folders.length) { alert("Nothing to export yet."); return; }
+        closeExportPicker();
+        const groups = [{ id: '', name: 'No folder' }, ...folders]
+            .map(g => ({ ...g, cards: library.filter(i => (i.folder || '') === g.id) }))
+            .filter(g => g.cards.length || g.id);
+
+        const ov = document.createElement('div');
+        ov.id = 'export-overlay';
+        ov.className = 'modal-overlay';
+        ov.innerHTML = `
+            <div class="modal-box">
+                <div class="modal-title">EXPORT — CHOOSE WHAT TO INCLUDE</div>
+                <div class="modal-row">
+                    <button class="mist-btn" data-x="all">Select all</button>
+                    <button class="mist-btn" data-x="none">Select none</button>
+                </div>
+                <div class="modal-list">${groups.map(g => `
+                    <div class="exp-group">
+                        <label class="exp-row exp-head"><input type="checkbox" class="exp-folder" data-folder="${esc(g.id)}"><span>${esc(g.name)}</span><em>${g.cards.length}</em></label>
+                        ${g.cards.map(c => `<label class="exp-row"><input type="checkbox" class="exp-card" data-id="${esc(c.id)}" data-folder="${esc(g.id)}"><span>${esc(c.label)}</span></label>`).join('')}
+                    </div>`).join('')}
+                </div>
+                <div class="modal-row" style="justify-content:space-between; align-items:center;">
+                    <span id="exp-count" class="modal-count"></span>
+                    <div style="display:flex; gap:6px;">
+                        <button class="mist-btn" data-x="cancel">Cancel</button>
+                        <button class="mist-btn" data-x="go" id="exp-go">Export</button>
+                    </div>
+                </div>
+            </div>`;
+        document.body.appendChild(ov);
+
+        const cardBoxes = [...ov.querySelectorAll('.exp-card')];
+        const folderBoxes = [...ov.querySelectorAll('.exp-folder')];
+        const kidsOf = fb => cardBoxes.filter(c => c.dataset.folder === fb.dataset.folder);
+
+        const refresh = () => {
+            folderBoxes.forEach(fb => {
+                const kids = kidsOf(fb);
+                if (!kids.length) return; // an empty folder keeps its own checkbox state
+                const n = kids.filter(c => c.checked).length;
+                fb.checked = n === kids.length;
+                fb.indeterminate = n > 0 && n < kids.length;
+            });
+            const nc = cardBoxes.filter(c => c.checked).length;
+            const emptyPicked = folderBoxes.filter(fb => fb.dataset.folder && fb.checked && !kidsOf(fb).length).length;
+            ov.querySelector('#exp-count').textContent = `${nc} card(s) selected` + (emptyPicked ? ` + ${emptyPicked} empty folder(s)` : '');
+            ov.querySelector('#exp-go').disabled = !nc && !emptyPicked;
+        };
+
+        ov.addEventListener('change', (e) => {
+            const t = e.target;
+            if (t.classList.contains('exp-folder')) kidsOf(t).forEach(c => c.checked = t.checked);
+            refresh();
+        });
+        ov.addEventListener('click', (e) => {
+            if (e.target === ov) { closeExportPicker(); return; }
+            const x = e.target.closest('[data-x]');
+            if (!x) return;
+            const act = x.dataset.x;
+            if (act === 'all' || act === 'none') {
+                [...cardBoxes, ...folderBoxes].forEach(b => b.checked = (act === 'all'));
+                refresh();
+            } else if (act === 'cancel') {
+                closeExportPicker();
+            } else if (act === 'go') {
+                const ids = new Set(cardBoxes.filter(c => c.checked).map(c => String(c.dataset.id)));
+                const cards = library.filter(i => ids.has(String(i.id)));
+                const emptyIds = new Set(folderBoxes.filter(fb => fb.dataset.folder && fb.checked && !kidsOf(fb).length).map(fb => fb.dataset.folder));
+                const fs = folders.filter(f => cards.some(c => c.folder === f.id) || emptyIds.has(f.id));
+                downloadExport(fs, cards);
+                closeExportPicker();
+            }
+        });
+
+        [...cardBoxes, ...folderBoxes].forEach(b => b.checked = true); // everything starts selected
+        refresh();
+    }
+
+    function downloadExport(selFolders, selCards) {
+        const payload = { app: 'cl-vault', version: 1, exportedAt: new Date().toISOString(), folders: selFolders, library: selCards };
+        const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = `cl-vault-${new Date().toISOString().slice(0, 10)}.json`;
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    }
+
+    function importVault() {
+        const inp = document.createElement('input');
+        inp.type = 'file'; inp.accept = '.json,application/json';
+        inp.onchange = async (e) => {
+            const file = e.target.files[0]; if (!file) return;
+            let data;
+            try { data = JSON.parse(await file.text()); } catch { data = null; }
+            if (!data || !Array.isArray(data.library)) { alert("That file isn't a valid vault export."); return; }
+            const inFolders = Array.isArray(data.folders) ? data.folders : [];
+
+            // Folders: reuse a local folder with the same name, otherwise create it
+            const folderMap = {}, newFolders = [];
+            inFolders.forEach(fo => {
+                if (!fo || typeof fo.name !== 'string') return;
+                const name = cleanName(fo.name); if (!name) return;
+                const existing = folders.find(x => x.name.toLowerCase() === name.toLowerCase())
+                              || newFolders.find(x => x.name.toLowerCase() === name.toLowerCase());
+                if (existing) { if (fo.id) folderMap[fo.id] = existing.id; return; }
+                const keepId = fo.id && ![...folders, ...newFolders].some(x => x.id === String(fo.id));
+                const id = keepId ? String(fo.id) : newId();
+                newFolders.push({ id, name });
+                if (fo.id) folderMap[fo.id] = id;
+            });
+            const allFolders = [...folders, ...newFolders];
+
+            // Cards: skip invalid links and links already in the vault
+            const seen = new Set(library.map(i => normalizeUrl(i.url) || i.url));
+            let nextId = Date.now(), skipped = 0;
+            const newCards = [];
+            data.library.forEach(it => {
+                const url = it && normalizeUrl(it.url);
+                if (!url || seen.has(url)) { skipped++; return; }
+                seen.add(url);
+                const fid = it.folder
+                    ? (folderMap[it.folder] || (allFolders.find(x => x.name === it.folder) || {}).id || '')
+                    : '';
+                newCards.push({ id: ++nextId, label: cleanName(it.label) || url, url, thumb: safeThumb(it.thumb || ''), folder: fid, movedAt: Number(it.movedAt) || 0 });
+            });
+
+            if (!newCards.length && !newFolders.length) { alert("Nothing new to import" + (skipped ? ` (${skipped} already in your vault or invalid).` : '.')); return; }
+            const msg = `Import ${newCards.length} card(s) and ${newFolders.length} new folder(s)?` + (skipped ? `\n${skipped} already in your vault or invalid will be skipped.` : '') + '\nYour current vault is kept.';
+            if (!confirm(msg)) return;
+            folders.push(...newFolders);
+            library = [...newCards, ...library];
+            sync();
+        };
+        inp.click();
+    }
+    document.getElementById('exportBtn').onclick = exportVault;
+    document.getElementById('importBtn').onclick = importVault;
 
     // ============ ADD LINK ============
     const addBtn = document.getElementById('addCardBtn');
