@@ -201,7 +201,7 @@
       </div>
     </div>
   </div>
-  <button class="mist-btn" id="btn-bg-main" draggable="true" ondragstart="handleToolDragStart(event, 'btn-bg-main')" onclick="triggerBG('main')" style="width:40px; font-size:calc(8px * var(--text-scale)); cursor:grab;">BG</button>
+  <button class="mist-btn" id="btn-bg-main" title="Set the background (day or night preset)" draggable="true" ondragstart="handleToolDragStart(event, 'btn-bg-main')" onclick="triggerBG('main', event)" style="width:40px; font-size:calc(8px * var(--text-scale)); cursor:grab;">BG</button>
   <button class="mist-btn" id="btn-bg-lock" draggable="true" ondragstart="handleToolDragStart(event, 'btn-bg-lock')" onclick="triggerBG('lock')" style="width:40px; font-size:calc(8px * var(--text-scale)); cursor:grab;">BG<span style="font-size:0.6em;">f</span></button>
   <div id="theme-switch" role="switch" aria-checked="false" aria-label="Light / dark mode" title="Toggle light / dark mode" tabindex="0"><span id="theme-knob">☾</span></div>
 </div>
@@ -238,6 +238,14 @@ document.addEventListener('DOMContentLoaded', () => {
     let openFolders = load('cl_vF_openFolders', []);
     let db = null;
     let bgObjectURLs = { main: null, lock: null };
+    const bgCache = { night: null, day: null };   // saved page backgrounds: night = dark mode, day = light mode
+
+    // Show the page background that belongs to the current mode (none if that mode has no background set)
+    function showThemeBG() {
+        const rec = bgCache[theme === 'light' ? 'day' : 'night'];
+        if (rec) applyBG('main', rec.data, rec.type === 'v');
+        else applyBG('main', null, false);
+    }
 
     // ---- Helpers: escaping, URL validation, ids ----
     const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -329,6 +337,7 @@ document.addEventListener('DOMContentLoaded', () => {
             applyAppearance();
         }
         syncThemeSwitch();
+        showThemeBG();
     }
 
     const PANEL_DEFAULTS = { left: 0.6, right: 0.85 };
@@ -353,7 +362,9 @@ document.addEventListener('DOMContentLoaded', () => {
         updateHue(localStorage.getItem('cl_vF_hue') ?? localStorage.getItem('vault_hue') ?? 0);
         if (db) {
             const tx = db.transaction("media", "readonly");
-            tx.objectStore("media").get("currentBG").onsuccess = (e) => { if (e.target.result) applyBG('main', e.target.result.data, e.target.result.type === 'v'); };
+            tx.objectStore("media").get("currentBG").onsuccess = (e) => { bgCache.night = e.target.result || null; };
+            tx.objectStore("media").get("dayBG").onsuccess = (e) => { bgCache.day = e.target.result || null; };
+            tx.oncomplete = () => showThemeBG();
             tx.objectStore("media").get("lockBG").onsuccess = (e) => { if (e.target.result) applyBG('lock', e.target.result.data, e.target.result.type === 'v'); };
         }
         render();
@@ -369,6 +380,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (bgObjectURLs[target]) { URL.revokeObjectURL(bgObjectURLs[target]); bgObjectURLs[target] = null; }
         vid.style.display='none'; vid.classList.remove('bg-visible'); vid.src="";
         img.style.display='none'; img.classList.remove('bg-visible'); img.style.backgroundImage="";
+        if (data == null) return;   // nothing to show: leave the background cleared
         const src = (data instanceof Blob) ? (bgObjectURLs[target] = URL.createObjectURL(data)) : data;
         if (isVid) {
             vid.src=src; vid.style.display='block'; vid.classList.add('bg-visible'); vid.load(); vid.play().catch(()=>{});
@@ -377,16 +389,39 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
-    window.triggerBG = (target) => {
+    // The BG button opens a small menu with two presets: day (light mode) and night (dark mode)
+    window.triggerBG = (target, ev) => {
+        if (target !== 'main') { window.chooseBG(target); return; }
+        if (ev) ev.stopPropagation();
+        closeAllMenus();
+        const r = document.getElementById('btn-bg-main').getBoundingClientRect();
+        let m = document.getElementById('bg-mode-menu');
+        if (!m) {
+            m = document.createElement('div');
+            m.id = 'bg-mode-menu';
+            m.className = 'context-menu';
+            document.body.appendChild(m);
+        }
+        const dot = on => on ? '<span style="opacity:0.6;">●</span>' : '';
+        m.innerHTML = `<div class="menu-item" onclick="chooseBG('day')"><span>☀ Day mode</span>${dot(bgCache.day)}</div><div class="menu-item" onclick="chooseBG('main')"><span>☾ Night mode</span>${dot(bgCache.night)}</div>`;
+        m.style.cssText = `position:fixed; display:block; width:150px; left:${Math.round(r.right + 8)}px; top:${Math.round(r.top)}px;`;
+    };
+
+    window.chooseBG = (target) => {
         if (!db) { alert("Background storage isn't available in this browser mode."); return; }
         const f = document.createElement('input'); f.type='file'; f.accept='image/*,video/*';
         f.onchange = (e) => {
             const file = e.target.files[0]; if(!file) return;
             const isV = file.type.includes('video');
-            const key = target === 'lock' ? 'lockBG' : 'currentBG';
+            const key = target === 'lock' ? 'lockBG' : target === 'day' ? 'dayBG' : 'currentBG';
+            const rec = { data: file, type: isV ? 'v' : 'i' };
             const tx = db.transaction("media", "readwrite");
-            tx.objectStore("media").put({ data: file, type: isV ? 'v' : 'i' }, key);
-            tx.oncomplete = () => applyBG(target, file, isV);
+            tx.objectStore("media").put(rec, key);
+            tx.oncomplete = () => {
+                if (target === 'lock') { applyBG('lock', file, isV); return; }
+                bgCache[target === 'day' ? 'day' : 'night'] = rec;
+                showThemeBG();
+            };
         };
         f.click();
     };
@@ -396,8 +431,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function checkBarTransparency() {
         const bar = document.getElementById('sidebar-left');
-        const a = document.getElementById('btn-bg-main'), b = document.getElementById('btn-bg-lock');
-        const anyOnBar = (a && a.parentElement === bar) || (b && b.parentElement === bar);
+        const anyOnBar = ['btn-bg-main', 'btn-bg-lock'].some(id => {
+            const el = document.getElementById(id);
+            return el && el.parentElement === bar;
+        });
         bar.classList.toggle('bar-transparent', !anyOnBar);
     }
     window.handleToolDrop = (e) => {
