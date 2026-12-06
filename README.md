@@ -1,8 +1,10 @@
 CL Vault
 
+
 A single-file, browser-based bookmark manager with a heavily customizable interface. No build step, no framework, no server. Everything is stored locally in your browser.
 
 Getting Started
+
 Download index.html (or whatever you named the file).
 Open it in any modern browser.
 On first launch, create an access key (or turn the lock off from the ⋮ menu).
